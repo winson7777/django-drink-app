@@ -1,0 +1,24 @@
+
+{
+    "name": "我的飲料訂購系統",
+    "short_name": "飲料訂購",
+    "description": "線上飲料訂購與購物車系統",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#ffffff",
+    "theme_color": "#e67e22",
+    "icons": [
+        {
+            "src": "/static/drinkapp/icons/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "/static/drinkapp/icons/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}

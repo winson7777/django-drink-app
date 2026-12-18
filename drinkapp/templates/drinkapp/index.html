@@ -1,0 +1,1005 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="{% static 'drinkapp/manifest.webmanifest' %}">
+
+    <!-- 主題顏色 -->
+    <meta name="theme-color" content="#e67e22">
+
+    <!-- iPhone PWA 設定 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="飲料訂購">
+
+    <!-- iPhone App 圖示 -->
+    <link rel="apple-touch-icon"
+        href="{% static 'drinkapp/icons/icon-192.png' %}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>飲料訂購系統</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            font-family: Arial, "Microsoft JhengHei", sans-serif;
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .drink-container {
+            max-width: 1200px;
+            margin: auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 25px;
+        }
+
+        .drink-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+            padding-bottom: 18px;
+            text-align: center;
+        }
+
+        .drink-card img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .drink-card h3 {
+            margin: 15px 0 8px;
+        }
+
+        .price {
+            color: #e67e22;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        button {
+            border: none;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        .add-button {
+            background: #e67e22;
+            color: white;
+            padding: 10px 22px;
+            border-radius: 6px;
+        }
+
+        .add-button:hover {
+            background: #cf6d17;
+        }
+
+        /* 浮窗背景 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.45);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        /* 浮窗 */
+        .modal {
+            width: 100%;
+            max-width: 430px;
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            position: relative;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal h2 {
+            margin: 0 35px 20px 0;
+        }
+
+        .close-button {
+            position: absolute;
+            right: 15px;
+            top: 12px;
+            width: 35px;
+            height: 35px;
+            background: transparent;
+            color: #555;
+            font-size: 26px;
+        }
+
+        .option-group {
+            margin: 20px 0;
+        }
+
+        .option-group h3 {
+            font-size: 16px;
+            margin-bottom: 12px;
+        }
+
+        .option-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .option-list label {
+            background: #f1f1f1;
+            border-radius: 6px;
+            padding: 9px 13px;
+            cursor: pointer;
+        }
+
+        .option-list input {
+            margin-right: 5px;
+        }
+
+        .disabled-message {
+            color: #999;
+            font-size: 14px;
+        }
+
+        .quantity-control {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .quantity-control button {
+            width: 35px;
+            height: 35px;
+            border-radius: 6px;
+            background: #eee;
+            font-size: 20px;
+        }
+
+        .quantity-control input {
+            width: 65px;
+            height: 35px;
+            text-align: center;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+
+        input[type="number"] {
+            appearance: textfield;
+        }
+
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 25px;
+        }
+
+        .confirm-button {
+            background: #27ae60;
+            color: white;
+            padding: 11px 22px;
+            border-radius: 6px;
+        }
+
+        /* 右下角購物車按鈕 */
+        .cart-float-button {
+            position: fixed;
+            right: 25px;
+            bottom: 25px;
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            background: #e67e22;
+            color: white;
+            font-size: 28px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+            z-index: 900;
+        }
+
+        .cart-count {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #e74c3c;
+            color: white;
+            font-size: 13px;
+            min-width: 23px;
+            height: 23px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 0 5px;
+        }
+
+        /* 購物車浮窗 */
+        .cart-modal {
+            width: 100%;
+            max-width: 550px;
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            position: relative;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .cart-modal h2 {
+            margin: 0 35px 20px 0;
+        }
+
+        .cart-items {
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .cart-item {
+            border-bottom: 1px solid #eee;
+            padding: 15px 0;
+        }
+
+        .cart-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .cart-item-name {
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .cart-item-detail {
+            color: #777;
+            font-size: 13px;
+            margin-top: 6px;
+        }
+
+        .cart-item-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            gap: 10px;
+        }
+
+        .cart-item-bottom .quantity-control {
+            margin: 0;
+            gap: 7px;
+        }
+
+        .cart-item-bottom .quantity-control button {
+            width: 30px;
+            height: 30px;
+        }
+
+        .cart-item-bottom .quantity-control input {
+            width: 48px;
+            height: 30px;
+        }
+
+        .delete-button {
+            background: transparent;
+            color: #e74c3c;
+            padding: 5px;
+        }
+
+        .cart-summary {
+            border-top: 2px solid #eee;
+            padding-top: 15px;
+            margin-top: 15px;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+        }
+
+        .total-price {
+            font-size: 22px;
+            color: #e67e22;
+            font-weight: bold;
+        }
+
+        .empty-cart {
+            text-align: center;
+            color: #999;
+            padding: 35px 0;
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 15px;
+            }
+
+            .drink-container {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+            }
+
+            .drink-card img {
+                height: 130px;
+            }
+
+            .drink-card h3 {
+                font-size: 15px;
+            }
+
+            .cart-modal {
+                padding: 18px;
+            }
+        }
+
+        /* ==========================
+           手機版 PWA 介面
+           ========================== */
+            
+        @media screen and (max-width: 768px) {
+        
+            body {
+                padding: 15px;
+                padding-bottom: 100px;
+            }
+        
+            h1 {
+                font-size: 24px;
+                margin: 15px 0 25px;
+            }
+        
+            /* 飲料列表：兩欄 */
+            .drink-container {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+            }
+        
+            .drink-card {
+                border-radius: 12px;
+            }
+        
+            .drink-card img {
+                height: 140px;
+            }
+        
+            .drink-card h3 {
+                font-size: 15px;
+                margin: 12px 5px 8px;
+            }
+        
+            .price {
+                font-size: 16px;
+            }
+        
+            .add-button {
+                width: calc(100% - 20px);
+                padding: 10px 5px;
+                font-size: 14px;
+            }
+        
+            /* 客製化浮窗 */
+            .modal-overlay {
+                padding: 10px;
+            }
+        
+            .modal {
+                width: 100%;
+                max-width: 430px;
+                padding: 22px 18px;
+            }
+        
+            .option-list {
+                gap: 8px;
+            }
+        
+            .option-list label {
+                padding: 10px;
+                font-size: 14px;
+            }
+        
+            /* 購物車 */
+            .cart-modal {
+                width: 100%;
+                max-height: 85vh;
+                padding: 20px 15px;
+            }
+        
+            .cart-item-bottom {
+                flex-wrap: wrap;
+            }
+        
+            .cart-float-button {
+                right: 18px;
+                bottom: calc(18px + env(safe-area-inset-bottom));
+                width: 60px;
+                height: 60px;
+            }
+        }
+        
+        /* 小螢幕手機 */
+        @media screen and (max-width: 360px) {
+        
+            .drink-container {
+                gap: 8px;
+            }
+        
+            .drink-card img {
+                height: 115px;
+            }
+        
+            .drink-card h3 {
+                font-size: 14px;
+            }
+        
+            .option-list label {
+                font-size: 13px;
+                padding: 8px;
+            }
+        
+        }
+        
+    </style>
+</head>
+
+<body>
+
+    <h1>飲料訂購系統</h1>
+
+    <div class="drink-container">
+
+        {% for drink in drinks %}
+        <div class="drink-card">
+
+            <!-- 保留原本的圖片路徑格式 -->
+            <img src="{% static 'drinkapp/images/' %}{{ drink.image }}"
+                 alt="{{ drink.name }}">
+
+            <h3>{{ drink.name }}</h3>
+
+            <div class="price">$ {{ drink.price }}</div>
+
+            <button type="button"
+                    class="add-button"
+                    data-index="{{ forloop.counter0 }}">
+                加入購物車
+            </button>
+
+        </div>
+        {% endfor %}
+
+    </div>
+
+
+    <!-- 客製化浮窗 -->
+    <div class="modal-overlay" id="customModal">
+
+        <div class="modal">
+
+            <button type="button" class="close-button" id="closeCustomModal">×</button>
+
+            <h2 id="modalDrinkName">飲料名稱</h2>
+
+            <div class="option-group" id="sweetGroup">
+                <h3>甜度</h3>
+
+                <div class="option-list" id="sweetOptions">
+                    <label><input type="radio" name="sweet" value="正常糖" checked>正常糖</label>
+                    <label><input type="radio" name="sweet" value="少糖">少糖</label>
+                    <label><input type="radio" name="sweet" value="半糖">半糖</label>
+                    <label><input type="radio" name="sweet" value="微糖">微糖</label>
+                    <label><input type="radio" name="sweet" value="無糖">無糖</label>
+                </div>
+
+                <div class="disabled-message" id="sweetDisabled" hidden>
+                    此飲料無法調整甜度
+                </div>
+            </div>
+
+            <div class="option-group" id="iceGroup">
+                <h3>冰塊</h3>
+
+                <div class="option-list" id="iceOptions">
+                    <label><input type="radio" name="ice" value="正常冰" checked>正常冰</label>
+                    <label><input type="radio" name="ice" value="少冰">少冰</label>
+                    <label><input type="radio" name="ice" value="微冰">微冰</label>
+                    <label><input type="radio" name="ice" value="去冰">去冰</label>
+                    <label><input type="radio" name="ice" value="常溫">常溫</label>
+                    <label><input type="radio" name="ice" value="熱飲">熱飲</label>
+                </div>
+
+                <div class="disabled-message" id="iceDisabled" hidden>
+                    此飲料無法調整冰塊
+                </div>
+            </div>
+
+            <div class="quantity-control">
+                <span>數量</span>
+                <button type="button" id="modalMinus">−</button>
+                <input type="number" id="modalQuantity"
+                       min="1" max="99" value="1">
+                <button type="button" id="modalPlus">+</button>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="confirm-button" id="confirmAdd">
+                    確認加入購物車
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- 右下角購物車按鈕 -->
+    <button type="button" class="cart-float-button" id="openCart">
+        🛒
+        <span class="cart-count" id="cartCount">0</span>
+    </button>
+
+
+    <!-- 購物車浮窗 -->
+    <div class="modal-overlay" id="cartModal">
+
+        <div class="cart-modal">
+
+            <button type="button" class="close-button" id="closeCart">×</button>
+
+            <h2>我的購物車</h2>
+
+            <div class="cart-items" id="cartItems"></div>
+
+            <div class="cart-summary">
+
+                <div class="summary-row">
+                    <span>總杯數</span>
+                    <span id="totalCups">0 杯</span>
+                </div>
+
+                <div class="summary-row">
+                    <span>商品金額</span>
+                    <span id="totalAmount">$ 0</span>
+                </div>
+
+                <div class="summary-row">
+                    <strong>總金額</strong>
+                    <span class="total-price" id="finalAmount">$ 0</span>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Django 將飲料資料安全地傳給 JavaScript -->
+    {{ drinks|json_script:"drinks-data" }}
+
+    <script>
+        const drinks = JSON.parse(
+            document.getElementById("drinks-data").textContent
+        );
+
+        let cart = [];
+        let currentDrinkIndex = null;
+
+        const customModal = document.getElementById("customModal");
+        const cartModal = document.getElementById("cartModal");
+
+        const modalQuantity = document.getElementById("modalQuantity");
+
+
+        // 數量限制 1～99
+        function normalizeQuantity(value) {
+            let quantity = parseInt(value, 10);
+
+            if (!Number.isFinite(quantity)) {
+                quantity = 1;
+            }
+
+            return Math.min(99, Math.max(1, quantity));
+        }
+
+
+        // 取得選取的甜度
+        function getSelectedValue(name, defaultValue) {
+            const selected = document.querySelector(
+                `input[name="${name}"]:checked`
+            );
+
+            return selected ? selected.value : defaultValue;
+        }
+
+
+        // 開啟客製化浮窗
+        function openModal(index) {
+
+            currentDrinkIndex = index;
+
+            const drink = drinks[index];
+
+            document.getElementById("modalDrinkName").textContent =
+                drink.name;
+
+            modalQuantity.value = 1;
+
+            // 甜度選項
+            document.getElementById("sweetOptions").hidden =
+                !drink.sweet_enabled;
+
+            document.getElementById("sweetDisabled").hidden =
+                drink.sweet_enabled;
+
+            // 冰塊選項
+            document.getElementById("iceOptions").hidden =
+                !drink.ice_enabled;
+
+            document.getElementById("iceDisabled").hidden =
+                drink.ice_enabled;
+
+            // 每次開啟都重設選項
+            document.querySelector(
+                'input[name="sweet"][value="正常糖"]'
+            ).checked = true;
+
+            document.querySelector(
+                'input[name="ice"][value="正常冰"]'
+            ).checked = true;
+
+            customModal.classList.add("show");
+        }
+
+
+        // 關閉客製化浮窗
+        function closeModal() {
+            customModal.classList.remove("show");
+            currentDrinkIndex = null;
+        }
+
+
+        // 加入購物車
+        function addToCart() {
+
+            if (currentDrinkIndex === null) return;
+
+            const drink = drinks[currentDrinkIndex];
+
+            const sweet = drink.sweet_enabled
+                ? getSelectedValue("sweet", "正常糖")
+                : "無法調整";
+
+            const ice = drink.ice_enabled
+                ? getSelectedValue("ice", "正常冰")
+                : "無法調整";
+
+            const quantity = normalizeQuantity(modalQuantity.value);
+
+            const cartItem = {
+                name: drink.name,
+                price: Number(drink.price),
+                sweet: sweet,
+                ice: ice,
+                quantity: quantity
+            };
+
+            cart.push(cartItem);
+
+            closeModal();
+            renderCart();
+        }
+
+
+        // 渲染購物車
+        function renderCart() {
+
+            const cartItems = document.getElementById("cartItems");
+
+            cartItems.innerHTML = "";
+
+            let totalCups = 0;
+            let totalAmount = 0;
+
+            if (cart.length === 0) {
+
+                cartItems.innerHTML =
+                    '<div class="empty-cart">購物車目前是空的</div>';
+
+            } else {
+
+                cart.forEach((item, index) => {
+
+                    const subtotal = item.price * item.quantity;
+
+                    totalCups += item.quantity;
+                    totalAmount += subtotal;
+
+                    const itemElement = document.createElement("div");
+
+                    itemElement.className = "cart-item";
+
+                    itemElement.innerHTML = `
+                        <div class="cart-item-header">
+                            <span class="cart-item-name">${escapeHTML(item.name)}</span>
+                            <button type="button"
+                                    class="delete-button"
+                                    data-action="delete"
+                                    data-index="${index}">
+                                刪除
+                            </button>
+                        </div>
+
+                        <div class="cart-item-detail">
+                            甜度：${escapeHTML(item.sweet)}
+                            ｜冰塊：${escapeHTML(item.ice)}
+                        </div>
+
+                        <div class="cart-item-bottom">
+
+                            <div class="quantity-control">
+                                <button type="button"
+                                        data-action="minus"
+                                        data-index="${index}">−</button>
+
+                                <input type="number"
+                                       min="1"
+                                       max="99"
+                                       value="${item.quantity}"
+                                       data-action="quantity"
+                                       data-index="${index}">
+
+                                <button type="button"
+                                        data-action="plus"
+                                        data-index="${index}">+</button>
+                            </div>
+
+                            <strong>$ ${subtotal}</strong>
+
+                        </div>
+                    `;
+
+                    cartItems.appendChild(itemElement);
+                });
+
+            }
+
+            document.getElementById("totalCups").textContent =
+                totalCups + " 杯";
+
+            document.getElementById("totalAmount").textContent =
+                "$ " + totalAmount;
+
+            document.getElementById("finalAmount").textContent =
+                "$ " + totalAmount;
+
+            document.getElementById("cartCount").textContent =
+                totalCups;
+        }
+
+
+        // 避免飲料名稱被當成 HTML
+        function escapeHTML(value) {
+            return String(value).replace(/[&<>"']/g, function(char) {
+                return {
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#39;"
+                }[char];
+            });
+        }
+
+
+        // 加入購物車按鈕：使用事件委派
+        document.addEventListener("click", function(event) {
+
+            const button = event.target.closest(".add-button");
+
+            if (!button) return;
+
+            const index = Number(button.dataset.index);
+
+            if (!Number.isInteger(index) ||
+                index < 0 ||
+                index >= drinks.length) {
+                return;
+            }
+
+            openModal(index);
+        });
+
+
+        // 客製化浮窗數量
+        document.getElementById("modalMinus").addEventListener("click", function() {
+            modalQuantity.value = normalizeQuantity(modalQuantity.value) - 1;
+            modalQuantity.value = Math.max(1, Number(modalQuantity.value));
+        });
+
+        document.getElementById("modalPlus").addEventListener("click", function() {
+            modalQuantity.value = Math.min(
+                99,
+                normalizeQuantity(modalQuantity.value) + 1
+            );
+        });
+
+        modalQuantity.addEventListener("change", function() {
+            this.value = normalizeQuantity(this.value);
+        });
+
+
+        // 確認加入
+        document.getElementById("confirmAdd").addEventListener(
+            "click",
+            addToCart
+        );
+
+
+        // 關閉客製化浮窗
+        document.getElementById("closeCustomModal").addEventListener(
+            "click",
+            closeModal
+        );
+
+
+        // 點擊浮窗背景也可以關閉
+        customModal.addEventListener("click", function(event) {
+            if (event.target === customModal) {
+                closeModal();
+            }
+        });
+
+
+        // 開啟購物車
+        document.getElementById("openCart").addEventListener("click", function() {
+            renderCart();
+            cartModal.classList.add("show");
+        });
+
+
+        // 關閉購物車
+        document.getElementById("closeCart").addEventListener("click", function() {
+            cartModal.classList.remove("show");
+        });
+
+
+        cartModal.addEventListener("click", function(event) {
+            if (event.target === cartModal) {
+                cartModal.classList.remove("show");
+            }
+        });
+
+
+        // 購物車按鈕操作
+        document.getElementById("cartItems").addEventListener(
+            "click",
+            function(event) {
+
+                const button = event.target.closest("button[data-action]");
+
+                if (!button) return;
+
+                const index = Number(button.dataset.index);
+
+                if (!Number.isInteger(index) ||
+                    index < 0 ||
+                    index >= cart.length) {
+                    return;
+                }
+
+                const action = button.dataset.action;
+
+                if (action === "delete") {
+                    cart.splice(index, 1);
+                }
+
+                if (action === "minus") {
+                    cart[index].quantity = Math.max(
+                        1,
+                        cart[index].quantity - 1
+                    );
+                }
+
+                if (action === "plus") {
+                    cart[index].quantity = Math.min(
+                        99,
+                        cart[index].quantity + 1
+                    );
+                }
+
+                renderCart();
+            }
+        );
+
+
+        // 購物車直接輸入數量
+        document.getElementById("cartItems").addEventListener(
+            "change",
+            function(event) {
+
+                const input = event.target.closest(
+                    'input[data-action="quantity"]'
+                );
+
+                if (!input) return;
+
+                const index = Number(input.dataset.index);
+
+                if (!Number.isInteger(index) ||
+                    index < 0 ||
+                    index >= cart.length) {
+                    return;
+                }
+
+                cart[index].quantity = normalizeQuantity(input.value);
+
+                renderCart();
+            }
+        );
+
+
+        // 初始購物車
+        renderCart();
+
+    </script>
+    <script>
+        // 確認瀏覽器是否支援 Service Worker
+        if ("serviceWorker" in navigator) {
+
+           window.addEventListener("load", function() {
+
+                navigator.serviceWorker.register("/sw.js")
+                    .then(function(registration) {
+
+                        console.log(
+                            "Service Worker 註冊成功：",
+                            registration.scope
+                        );
+
+                    })
+                    .catch(function(error) {
+
+                        console.error(
+                            "Service Worker 註冊失敗：",
+                            error
+                        );
+
+                    });
+
+            });
+
+        }
+    </script>
+</body>
+</html>
