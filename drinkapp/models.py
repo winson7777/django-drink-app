@@ -112,7 +112,10 @@ class OrderItem(models.Model):
 
     @property
     def subtotal(self):
-        return self.unit_price * self.quantity
+        if self.unit_price is None:
+            return 0
+        
+        return self.unit_price * (self.quantity or 0)
 
     class Meta:
         verbose_name = "訂單明細"
