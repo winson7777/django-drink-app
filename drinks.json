@@ -3,7 +3,7 @@
     "model": "drinkapp.drink",
     "pk": 1,
     "fields": {
-        "name": "¬Ã¯]¥¤¯ù",
+        "name": "çç å¥¶èŒ¶",
         "price": "65.00",
         "image": "bubble_tea.jpg",
         "sweet_enabled": true,
@@ -15,7 +15,7 @@
     "model": "drinkapp.drink",
     "pk": 2,
     "fields": {
-        "name": "¶Â¿}¬Ã¯]ÂA¥¤",
+        "name": "é»‘ç³–çç é®®å¥¶",
         "price": "75.00",
         "image": "brown_sugar.jpg",
         "sweet_enabled": true,
@@ -27,7 +27,7 @@
     "model": "drinkapp.drink",
     "pk": 3,
     "fields": {
-        "name": "¥|©u¬K¯ù",
+        "name": "å››å­£æ˜¥èŒ¶",
         "price": "35.00",
         "image": "green_tea.jpg",
         "sweet_enabled": true,
@@ -39,7 +39,7 @@
     "model": "drinkapp.drink",
     "pk": 4,
     "fields": {
-        "name": "ÂfÂcºñ¯ù",
+        "name": "æª¸æª¬ç¶ èŒ¶",
         "price": "50.00",
         "image": "lemon_tea.jpg",
         "sweet_enabled": true,
@@ -51,7 +51,7 @@
     "model": "drinkapp.drink",
     "pk": 5,
     "fields": {
-        "name": "¨~ªG¦B¨F",
+        "name": "èŠ’æœå†°æ²™",
         "price": "80.00",
         "image": "mango_smoothie.jpg",
         "sweet_enabled": false,
@@ -63,7 +63,7 @@
     "model": "drinkapp.drink",
     "pk": 6,
     "fields": {
-        "name": "¯ó²ù¥¤©õ",
+        "name": "è‰è“å¥¶æ˜”",
         "price": "85.00",
         "image": "strawberry_milkshake.jpg",
         "sweet_enabled": false,
@@ -75,7 +75,7 @@
     "model": "drinkapp.drink",
     "pk": 7,
     "fields": {
-        "name": "©Ù¯ù®³ÅK",
+        "name": "æŠ¹èŒ¶æ‹¿éµ",
         "price": "70.00",
         "image": "matcha_latte.jpg",
         "sweet_enabled": true,
@@ -87,7 +87,7 @@
     "model": "drinkapp.drink",
     "pk": 8,
     "fields": {
-        "name": "¦B¬ü¦¡",
+        "name": "å†°ç¾å¼",
         "price": "55.00",
         "image": "americano.jpg",
         "sweet_enabled": false,
@@ -99,7 +99,7 @@
     "model": "drinkapp.drink",
     "pk": 9,
     "fields": {
-        "name": "µJ¿}®³ÅK",
+        "name": "ç„¦ç³–æ‹¿éµ",
         "price": "75.00",
         "image": "caramel_latte.jpg",
         "sweet_enabled": true,
@@ -111,7 +111,7 @@
     "model": "drinkapp.drink",
     "pk": 10,
     "fields": {
-        "name": "¸Á»e¬c¤l¯ù",
+        "name": "èœ‚èœœæŸšå­èŒ¶",
         "price": "60.00",
         "image": "honey_grapefruit.jpg",
         "sweet_enabled": true,
