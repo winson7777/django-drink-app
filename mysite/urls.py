@@ -14,14 +14,14 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+
 from django.contrib import admin
 from django.urls import path
 from drinkapp import views
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
-    path('', views.index, name='index'),
-
-    # Service Worker
+    path("admin/", admin.site.urls),
+    path("", views.index, name="index"),
     path("sw.js", views.service_worker, name="service_worker"),
+    path("create-order/", views.create_order, name="create_order"),
 ]

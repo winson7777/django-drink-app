@@ -1,8 +1,6 @@
+//中文測試
+const CACHE_NAME = "drink-app-v3";
 
-// 快取版本名稱
-const CACHE_NAME = "drink-app-v2";
-
-// 需要快取的資源
 const CACHE_FILES = [
     "/",
     "/static/drinkapp/manifest.webmanifest"
@@ -10,39 +8,31 @@ const CACHE_FILES = [
 
 // 安裝 Service Worker
 self.addEventListener("install", event => {
-
     event.waitUntil(
         caches.open(CACHE_NAME)
-            .then(cache => {
-                return cache.addAll(CACHE_FILES);
-            })
+            .then(cache => cache.addAll(CACHE_FILES))
             .then(() => self.skipWaiting())
     );
-
 });
 
 // 啟用 Service Worker
 self.addEventListener("activate", event => {
-
     event.waitUntil(
-        caches.keys().then(cacheNames => {
-
-            return Promise.all(
-                cacheNames.map(cacheName => {
-
-                    if (cacheName !== CACHE_NAME) {
-                        return caches.delete(cacheName);
-                    }
-
-                })
-            );
-
-        }).then(() => self.clients.claim())
+        caches.keys()
+            .then(cacheNames => {
+                return Promise.all(
+                    cacheNames.map(cacheName => {
+                        if (cacheName !== CACHE_NAME) {
+                            return caches.delete(cacheName);
+                        }
+                    })
+                );
+            })
+            .then(() => self.clients.claim())
     );
-
 });
 
-// 攔截網頁請求
+// 攔截網路請求
 self.addEventListener("fetch", event => {
 
     const request = event.request;
@@ -52,7 +42,7 @@ self.addEventListener("fetch", event => {
         return;
     }
 
-    // 導航請求：先嘗試網路，失敗才使用快取
+    // 網頁請求：優先使用網路，失敗時使用快取
     if (request.mode === "navigate") {
 
         event.respondWith(
@@ -62,9 +52,10 @@ self.addEventListener("fetch", event => {
                     if (response.ok) {
                         const responseClone = response.clone();
 
-                        caches.open(CACHE_NAME).then(cache => {
-                            cache.put(request, responseClone);
-                        });
+                        caches.open(CACHE_NAME)
+                            .then(cache => {
+                                cache.put(request, responseClone);
+                            });
                     }
 
                     return response;
@@ -86,35 +77,34 @@ self.addEventListener("fetch", event => {
                             }
                         }
                     );
-
                 })
         );
 
         return;
     }
 
-    // 其他資源：先使用快取，沒有才向網路請求
+    // 靜態資源：優先使用快取，沒有才向網路請求
     event.respondWith(
-        caches.match(request).then(cachedResponse => {
+        caches.match(request)
+            .then(cachedResponse => {
 
-            if (cachedResponse) {
-                return cachedResponse;
-            }
-
-            return fetch(request).then(response => {
-
-                if (response.ok) {
-                    const responseClone = response.clone();
-
-                    caches.open(CACHE_NAME).then(cache => {
-                        cache.put(request, responseClone);
-                    });
+                if (cachedResponse) {
+                    return cachedResponse;
                 }
 
-                return response;
-            });
+                return fetch(request).then(response => {
 
-        })
+                    if (response.ok) {
+                        const responseClone = response.clone();
+
+                        caches.open(CACHE_NAME)
+                            .then(cache => {
+                                cache.put(request, responseClone);
+                            });
+                    }
+
+                    return response;
+                });
+            })
     );
-
 });
