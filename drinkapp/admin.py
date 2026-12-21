@@ -1,4 +1,3 @@
-
 from django.contrib import admin
 from .models import Drink, Order, OrderItem
 
@@ -19,7 +18,9 @@ class DrinkAdmin(admin.ModelAdmin):
 class OrderItemInline(admin.TabularInline):
     model = OrderItem
     extra = 0
+
     fields = (
+        "drink",
         "drink_name",
         "unit_price",
         "sweetness",
@@ -27,7 +28,10 @@ class OrderItemInline(admin.TabularInline):
         "quantity",
         "subtotal",
     )
-    readonly_fields = ("subtotal",)
+
+    readonly_fields = (
+        "subtotal",
+    )
 
 
 @admin.register(Order)
@@ -37,8 +41,16 @@ class OrderAdmin(admin.ModelAdmin):
         "created_at",
         "status",
     )
-    list_filter = ("status", "created_at")
-    search_fields = ("order_number",)
+
+    list_filter = (
+        "status",
+        "created_at",
+    )
+
+    search_fields = (
+        "order_number",
+    )
+
     inlines = [OrderItemInline]
     ordering = ("-created_at",)
 
@@ -58,7 +70,12 @@ class OrderItemAdmin(admin.ModelAdmin):
         "quantity",
         "subtotal",
     )
-    list_filter = ("sweetness", "ice")
+
+    list_filter = (
+        "sweetness",
+        "ice",
+    )
+
     search_fields = (
         "drink_name",
         "order__id",
