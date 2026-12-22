@@ -62,6 +62,13 @@ class Order(models.Model):
         verbose_name="訂單狀態"
     )
 
+    @property
+    def total_price(self):
+        return sum(
+            (item.subtotal for item in self.items.all()),
+            start=0
+        )
+
     def __str__(self):
         return str(self.order_number)
 

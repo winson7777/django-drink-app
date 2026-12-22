@@ -1,0 +1,68 @@
+
+{% extends "admin/change_list.html" %}
+
+{% block result_list %}
+
+<div style="
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+">
+
+    <a href="?status__exact=pending" style="text-decoration:none;color:inherit;">
+        <div style="padding:18px;background:#fff8e1;border-radius:8px;">
+            <div>待處理</div>
+            <h2 style="color:#d69e18;background:white !important;">
+                {{ status_counts.pending }}
+            </h2>
+        </div>
+    </a>
+
+    <a href="?status__exact=preparing" style="text-decoration:none;color:inherit;">
+        <div style="padding:18px;background:#e3f2fd;border-radius:8px;">
+            <div>製作中</div>
+            <h2 style="color:#1976d2;background:white !important;">
+                {{ status_counts.preparing }}
+            </h2>
+        </div>
+    </a>
+
+    <a href="?status__exact=completed" style="text-decoration:none;color:inherit;">
+        <div style="padding:18px;background:#e8f5e9;border-radius:8px;">
+            <div>已完成</div>
+            <h2 style="color:#2e7d32;background:white !important;">
+                {{ status_counts.completed }}
+            </h2>
+        </div>
+    </a>
+
+    <a href="?status__exact=cancelled" style="text-decoration:none;color:inherit;">
+        <div style="padding:18px;background:#eeeeee;border-radius:8px;">
+            <div>已取消</div>
+            <h2 style="color:#757575;background:white !important;">
+                {{ status_counts.cancelled }}
+            </h2>
+        </div>
+    </a>
+    <a href="?" style="text-decoration:none;color:inherit;">
+        <div style="
+            padding:18px;
+            background:#f5f5f5;
+            border-radius:8px;
+        ">
+        <div>全部訂單</div>
+            <h2 style="color:#333;background:white !important;">
+            {{ total_orders }}
+            </h2>
+        </div>
+    </a>
+</div>
+
+<p style="font-weight:bold;margin-bottom:15px;">
+    訂單總數：{{ total_orders }}
+</p>
+
+{{ block.super }}
+
+{% endblock %}
