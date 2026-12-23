@@ -37,6 +37,26 @@ class Drink(models.Model):
         verbose_name_plural = "飲料管理"
 
 
+class DailyOrderCounter(models.Model):
+    """每日訂單流水號計數器"""
+
+    order_date = models.DateField(
+        primary_key=True,
+        verbose_name="訂單日期"
+    )
+    last_number = models.PositiveIntegerField(
+        default=0,
+        verbose_name="最後使用的編號"
+    )
+
+    def __str__(self):
+        return f"{self.order_date} - {self.last_number}"
+
+    class Meta:
+        verbose_name = "每日訂單編號"
+        verbose_name_plural = "每日訂單編號管理"
+
+
 class Order(models.Model):
 
     class Status(models.TextChoices):
@@ -49,18 +69,40 @@ class Order(models.Model):
         default=uuid.uuid4,
         unique=True,
         editable=False,
-        verbose_name="訂單編號"
+        verbose_name="訂單識別碼"
     )
+
+    # 暫時允許 NULL，方便安全遷移舊訂單
+    order_date = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name="訂單日期"
+    )
+
+    daily_number = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        verbose_name="每日取餐編號"
+    )
+
     created_at = models.DateTimeField(
         auto_now_add=True,
         verbose_name="訂單時間"
     )
+
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
         default=Status.PENDING,
         verbose_name="訂單狀態"
     )
+
+    @property
+    def pickup_code(self):
+        if self.daily_number is None:
+            return "尚未編號"
+
+        return f"D{self.daily_number:04d}"
 
     @property
     def total_price(self):
@@ -70,10 +112,16 @@ class Order(models.Model):
         )
 
     def __str__(self):
-        return str(self.order_number)
+        return f"{self.order_date} {self.pickup_code}"
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["order_date", "daily_number"],
+                name="unique_daily_order_number"
+            )
+        ]
         verbose_name = "訂單"
         verbose_name_plural = "訂單管理"
 
@@ -121,7 +169,7 @@ class OrderItem(models.Model):
     def subtotal(self):
         if self.unit_price is None:
             return 0
-        
+
         return self.unit_price * (self.quantity or 0)
 
     class Meta:

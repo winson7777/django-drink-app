@@ -5,10 +5,12 @@ from django.shortcuts import render
 from django.http import HttpResponse, JsonResponse
 from django.conf import settings
 from django.views.decorators.http import require_POST
-from django.db import transaction
-
-from .models import Drink, Order, OrderItem
 from django.views.decorators.csrf import ensure_csrf_cookie
+from django.db import transaction
+from django.utils import timezone
+
+from .models import Drink, Order, OrderItem, DailyOrderCounter
+
 
 # 首頁：從資料庫取得飲料
 @ensure_csrf_cookie
@@ -74,8 +76,33 @@ def create_order(request):
 
         with transaction.atomic():
 
+            # 取得台灣當地日期
+            today = timezone.localdate()
+
+            # 取得或建立當日流水號紀錄
+            DailyOrderCounter.objects.get_or_create(
+                order_date=today,
+                defaults={"last_number": 0}
+            )
+
+            # 鎖定當日流水號紀錄，避免同時下單取得相同編號
+            counter = (
+                DailyOrderCounter.objects
+                .select_for_update()
+                .get(order_date=today)
+            )
+
+            # 產生下一個流水號
+            counter.last_number += 1
+            counter.save(update_fields=["last_number"])
+
+            daily_number = counter.last_number
+
             # 建立訂單
-            order = Order.objects.create()
+            order = Order.objects.create(
+                order_date=today,
+                daily_number=daily_number
+            )
 
             for item in items:
 
@@ -118,7 +145,8 @@ def create_order(request):
         return JsonResponse({
             "success": True,
             "message": "訂單送出成功",
-            "order_number": f"D{order.id:04d}"
+            "order_number": order.pickup_code,
+            "order_date": str(order.order_date)
         })
 
     except (ValueError, TypeError, json.JSONDecodeError) as error:
