@@ -1,27 +1,27 @@
-"""
-URL configuration for mysite project.
-
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/6.1/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
-"""
 
 from django.contrib import admin
 from django.urls import path
 from drinkapp import views
 
+
 urlpatterns = [
+    # 商家版 Service Worker
+    # 必須放在 admin.site.urls 前面
+    path(
+        "admin/sw.js",
+        views.merchant_service_worker,
+        name="merchant_service_worker",
+    ),
+
+    # Django Admin
     path("admin/", admin.site.urls),
+
+    # 客戶版首頁
     path("", views.index, name="index"),
+
+    # 客戶版 Service Worker
     path("sw.js", views.service_worker, name="service_worker"),
+
+    # 建立訂單 API
     path("create-order/", views.create_order, name="create_order"),
 ]

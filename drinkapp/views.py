@@ -12,9 +12,13 @@ from django.utils import timezone
 from .models import Drink, Order, OrderItem, DailyOrderCounter
 
 
-# 首頁：從資料庫取得飲料
+# ==============================
+# 客戶版首頁
+# ==============================
+
 @ensure_csrf_cookie
 def index(request):
+
     drinks = list(
         Drink.objects.filter(is_available=True).values(
             "id",
@@ -37,8 +41,12 @@ def index(request):
     )
 
 
-# Service Worker
+# ==============================
+# 客戶版 Service Worker
+# ==============================
+
 def service_worker(request):
+
     sw_path = (
         settings.BASE_DIR
         / "drinkapp"
@@ -55,10 +63,43 @@ def service_worker(request):
         content_type="application/javascript; charset=utf-8"
     )
 
+    response["Cache-Control"] = "no-cache"
+
     return response
 
 
+# ==============================
+# 商家版 Service Worker
+# ==============================
+
+def merchant_service_worker(request):
+
+    sw_path = (
+        settings.BASE_DIR
+        / "drinkapp"
+        / "static"
+        / "drinkapp"
+        / "merchant_sw.js"
+    )
+
+    with open(sw_path, "r", encoding="utf-8-sig") as file:
+        javascript = file.read()
+
+    response = HttpResponse(
+        javascript,
+        content_type="application/javascript; charset=utf-8"
+    )
+
+    response["Cache-Control"] = "no-cache"
+    response["Service-Worker-Allowed"] = "/admin/"
+
+    return response
+
+
+# ==============================
 # 建立訂單 API
+# ==============================
+
 @require_POST
 def create_order(request):
 
@@ -85,7 +126,7 @@ def create_order(request):
                 defaults={"last_number": 0}
             )
 
-            # 鎖定當日流水號紀錄，避免同時下單取得相同編號
+            # 鎖定當日流水號紀錄
             counter = (
                 DailyOrderCounter.objects
                 .select_for_update()
