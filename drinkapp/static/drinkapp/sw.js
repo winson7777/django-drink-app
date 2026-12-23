@@ -1,12 +1,14 @@
-//中文測試
-const CACHE_NAME = "drink-app-v3";
+
+"use strict";
+
+const CACHE_NAME = "drink-app-v4";
 
 const CACHE_FILES = [
     "/",
     "/static/drinkapp/manifest.webmanifest"
 ];
 
-// 安裝 Service Worker
+// 安裝
 self.addEventListener("install", event => {
     event.waitUntil(
         caches.open(CACHE_NAME)
@@ -15,96 +17,108 @@ self.addEventListener("install", event => {
     );
 });
 
-// 啟用 Service Worker
+// 啟用：只清理客戶版自己的快取
 self.addEventListener("activate", event => {
     event.waitUntil(
         caches.keys()
             .then(cacheNames => {
                 return Promise.all(
-                    cacheNames.map(cacheName => {
-                        if (cacheName !== CACHE_NAME) {
-                            return caches.delete(cacheName);
-                        }
-                    })
+                    cacheNames
+                        .filter(name =>
+                            name.startsWith("drink-app-") &&
+                            name !== CACHE_NAME
+                        )
+                        .map(name => caches.delete(name))
                 );
             })
             .then(() => self.clients.claim())
     );
 });
 
-// 攔截網路請求
+// 攔截請求
 self.addEventListener("fetch", event => {
-
     const request = event.request;
 
-    // 只處理 GET 請求
     if (request.method !== "GET") {
         return;
     }
 
-    // 網頁請求：優先使用網路，失敗時使用快取
-    if (request.mode === "navigate") {
+    event.respondWith((async () => {
+        const requestUrl = new URL(request.url);
 
-        event.respondWith(
-            fetch(request)
-                .then(response => {
+        // 不處理其他網域
+        if (requestUrl.origin !== self.location.origin) {
+            return fetch(request);
+        }
 
-                    if (response.ok) {
-                        const responseClone = response.clone();
+        // 判斷是否為 Admin 頁面或由 Admin 發出的資源請求
+        let isAdminRequest = requestUrl.pathname.startsWith("/admin/");
 
-                        caches.open(CACHE_NAME)
-                            .then(cache => {
-                                cache.put(request, responseClone);
-                            });
-                    }
+        if (!isAdminRequest && event.clientId) {
+            const client = await self.clients.get(event.clientId);
 
-                    return response;
-                })
-                .catch(async () => {
+            if (client) {
+                const clientUrl = new URL(client.url);
+                isAdminRequest =
+                    clientUrl.pathname.startsWith("/admin/");
+            }
+        }
 
-                    const cachedResponse = await caches.match(request);
+        // Admin 請求完全交給 Django，不使用客戶版快取
+        if (isAdminRequest) {
+            return fetch(request);
+        }
 
-                    if (cachedResponse) {
-                        return cachedResponse;
-                    }
+        // 網頁請求：優先使用網路
+        if (request.mode === "navigate") {
+            try {
+                const response = await fetch(request);
 
-                    return new Response(
-                        "目前沒有網路連線，請稍後再試。",
-                        {
-                            status: 503,
-                            headers: {
-                                "Content-Type": "text/plain; charset=utf-8"
-                            }
-                        }
-                    );
-                })
-        );
+                if (response.ok) {
+                    const cache = await caches.open(CACHE_NAME);
+                    await cache.put(request, response.clone());
+                }
 
-        return;
-    }
+                return response;
 
-    // 靜態資源：優先使用快取，沒有才向網路請求
-    event.respondWith(
-        caches.match(request)
-            .then(cachedResponse => {
+            } catch (error) {
+                const cachedResponse = await caches.match(request);
 
                 if (cachedResponse) {
                     return cachedResponse;
                 }
 
-                return fetch(request).then(response => {
-
-                    if (response.ok) {
-                        const responseClone = response.clone();
-
-                        caches.open(CACHE_NAME)
-                            .then(cache => {
-                                cache.put(request, responseClone);
-                            });
+                return new Response(
+                    "目前沒有網路連線，請稍後再試。",
+                    {
+                        status: 503,
+                        headers: {
+                            "Content-Type": "text/plain; charset=utf-8"
+                        }
                     }
+                );
+            }
+        }
 
-                    return response;
-                });
-            })
-    );
+        // 靜態資源：快取優先
+        const cachedResponse = await caches.match(request);
+
+        if (cachedResponse) {
+            return cachedResponse;
+        }
+
+        try {
+            const response = await fetch(request);
+
+            if (response.ok) {
+                const cache = await caches.open(CACHE_NAME);
+                await cache.put(request, response.clone());
+            }
+
+            return response;
+
+        } catch (error) {
+            return new Response("", { status: 503 });
+        }
+    })());
 });

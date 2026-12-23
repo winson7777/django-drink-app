@@ -12,13 +12,13 @@
     "theme_color": "#1976d2",
     "icons": [
         {
-            "src": "/static/drinkapp/images/icons/merchant-192.png",
+            "src": "/static/drinkapp/icons/merchant-192.png",
             "sizes": "192x192",
             "type": "image/png",
             "purpose": "any"
         },
         {
-            "src": "/static/drinkapp/images/icons/merchant-512.png",
+            "src": "/static/drinkapp/icons/merchant-512.png",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "any"
